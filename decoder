@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Декодер кодов маркировки</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background: #f0f4f8;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+        .container {
+            max-width: 1450px;
+            width: 100%;
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+            overflow: hidden;
+            padding: 0;
+        }
+
+        .header {
+            background: #1a2a4a;
+            color: white;
+            padding: 24px 32px;
+            border-bottom: 4px solid #ff6b00;
+        }
+        .header h1 {
+            font-size: 24px;
+            font-weight: 600;
+            margin: 0;
+            letter-spacing: 0.5px;
+        }
+        .header p {
+            margin: 6px 0 0 0;
+            opacity: 0.8;
+            font-size: 14px;
+        }
+
+        .content {
+            padding: 28px 32px;
+        }
+
+        .upload-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .upload-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 18px 20px;
+            transition: border-color 0.2s;
+        }
+        .upload-box:hover {
+            border-color: #b0c4de;
+        }
+        .upload-box h3 {
+            font-size: 15px;
+            color: #1a2a4a;
+            margin: 0 0 4px 0;
+            font-weight: 600;
+        }
+        .upload-box .sub {
+            font-size: 12px;
+            color: #64748b;
+            margin: 0 0 12px 0;
+        }
+        .upload-btn-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+        }
+        .upload-btn-wrapper input[type=file] {
+            position: absolute;
+            left: 0;
+            top: 0;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+        .btn {
+            background: #1a2a4a;
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 6px;
+            font-weight: 500;
+            font-size: 13px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: 0.2s;
+            cursor: pointer;
+        }
+        .btn:hover {
+            background: #2a3a5a;
+        }
+        .btn-success {
+            background: #1a7a3a;
+        }
+        .btn-success:hover {
+            background: #2a8a4a;
+        }
+        .btn-outline {
+            background: transparent;
+            border: 1.5px solid #1a2a4a;
+            color: #1a2a4a;
+        }
+        .btn-outline:hover {
+            background: #f0f4f8;
+        }
+        .btn-danger {
+            background: #b91c1c;
+        }
+        .btn-danger:hover {
+            background: #991111;
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .file-status {
+            font-size: 13px;
+            color: #2a4a6a;
+            display: inline-block;
+            margin-top: 8px;
+            padding: 2px 12px;
+            background: #e8f0fe;
+            border-radius: 12px;
+        }
+        .file-status.success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin: 16px 0 20px 0;
+            padding: 16px 0;
+            border-top: 1px solid #e2e8f0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .stats {
+            display: flex;
+            gap: 30px;
+            background: #f8fafc;
+            padding: 12px 24px;
+            border-radius: 8px;
+            margin: 0 0 20px 0;
+            flex-wrap: wrap;
+            border: 1px solid #e2e8f0;
+        }
+        .stat-item {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+        }
+        .stat-label {
+            font-weight: 500;
+            color: #475569;
+            font-size: 13px;
+        }
+        .stat-value {
+            font-weight: 700;
+            font-size: 20px;
+            color: #1a2a4a;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            max-height: 500px;
+            overflow-y: auto;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            margin-top: 4px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            background: white;
+        }
+        th {
+            background: #1a2a4a;
+            color: white;
+            padding: 10px 12px;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            text-align: left;
+            font-weight: 500;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+        td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #eef2f6;
+            vertical-align: middle;
+            word-break: break-word;
+            font-size: 13px;
+        }
+        tr:hover {
+            background: #f8fafc;
+        }
+        .badge {
+            display: inline-block;
+            padding: 2px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .badge-success {
+            background: #d4edda;
+            color: #155724;
+        }
+        .badge-error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        .code-preview {
+            max-width: 280px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+            font-size: 12px;
+            font-family: 'Courier New', monospace;
+            background: #f8fafc;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        .action-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin: 16px 0 12px 0;
+            align-items: center;
+        }
+        .action-bar span {
+            font-weight: 500;
+            color: #1a2a4a;
+            font-size: 14px;
+        }
+
+        .footer-note {
+            background: #f8fafc;
+            border-radius: 8px;
+            padding: 14px 20px;
+            margin-top: 20px;
+            font-size: 13px;
+            color: #1a2a4a;
+            border: 1px solid #e2e8f0;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+        .footer-note strong {
+            color: #1a2a4a;
+        }
+
+        @media (max-width: 800px) {
+            .upload-grid {
+                grid-template-columns: 1fr;
+            }
+            .content { padding: 16px; }
+            .header { padding: 16px 20px; }
+            .header h1 { font-size: 20px; }
+            .stats { gap: 16px; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>🔄 Декодер кодов маркировки</h1>
+        <p>Декодер из base64 в читаемый</p>
+    </div>
+
+    <div class="content">
+        <div class="upload-grid">
+            <div class="upload-box">
+                <h3>📋 1. Шаблон (база данных)</h3>
+                <div class="sub">Колонки: Reference, GTIN, GTIN упак, GTIN кор, GTIN пал, Размер КМ, Как маркировать, Упаковка, Короб</div>
+                <div class="upload-btn-wrapper">
+                    <button class="btn">📂 Загрузить шаблон</button>
+                    <input type="file" id="dbFileInput" accept=".xlsx,.xls">
+                </div>
+                <div class="file-status" id="dbFileStatus">Файл не выбран</div>
+            </div>
+
+            <div class="upload-box">
+                <h3>🔢 2. Коды для декодирования</h3>
+                <div class="sub">Excel с колонкой «Код маркировки» (Base64)</div>
+                <div class="upload-btn-wrapper">
+                    <button class="btn">📂 Загрузить коды</button>
+                    <input type="file" id="codesFileInput" accept=".xlsx,.xls">
+                </div>
+                <div class="file-status" id="codesFileStatus">Файл не выбран</div>
+            </div>
+        </div>
+
+        <div class="btn-group">
+            <button class="btn btn-success" id="processBtn" disabled>🔄 Декодировать и сформировать</button>
+            <button class="btn btn-outline" id="downloadBtn" disabled>📥 Скачать заказ (xlsx)</button>
+            <button class="btn btn-danger" id="clearBtn">🗑️ Очистить всё</button>
+        </div>
+
+        <div class="stats" id="statsPanel" style="display:none;">
+            <div class="stat-item"><span class="stat-label">📋 Всего кодов:</span> <span class="stat-value" id="totalRows">0</span></div>
+            <div class="stat-item"><span class="stat-label">✅ Декодировано:</span> <span class="stat-value" id="decodedCount">0</span></div>
+            <div class="stat-item"><span class="stat-label">❌ Ошибок:</span> <span class="stat-value" id="errorCount">0</span></div>
+            <div class="stat-item"><span class="stat-label">📦 Сопоставлено с шаблоном:</span> <span class="stat-value" id="matchedCount">0</span></div>
+        </div>
+
+        <div class="action-bar">
+            <span>🧾 Результат (первые 100 строк):</span>
+            <span style="font-size:12px; color:#64748b;">(GS отображается как [GS])</span>
+        </div>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Артикул</th>
+                        <th>GTIN из кода</th>
+                        <th>Код (визуализация)</th>
+                        <th>Статус</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <tr><td colspan="5" style="text-align:center; color:#94a3b8; padding:30px;">Загрузите шаблон и файл с кодами, затем нажмите «Декодировать»</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="footer-note">
+            <div style="flex:1;">
+                💡 <strong>Как работает:</strong>
+                1) Загрузите шаблон (база с артикулами, GTIN, упаковками).
+                2) Загрузите файл с кодами маркировки (колонка «Код маркировки» в Base64).
+                3) Нажмите «Декодировать» — коды расшифровываются, из них извлекается GTIN (после 01),
+                затем по GTIN находится артикул в шаблоне.
+                4) Скачайте заказ на эмиссию в формате Excel.
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+<script>
+    (function() {
+        let dbData = [];
+        let dbMapByGtin = {};
+        let codesData = [];
+        let decodedResults = [];
+        let currentInvoiceNumber = "CI-4645926070601";
+        let uploadedCodesFileName = "";
+
+        const dbFileInput = document.getElementById('dbFileInput');
+        const codesFileInput = document.getElementById('codesFileInput');
+        const dbFileStatus = document.getElementById('dbFileStatus');
+        const codesFileStatus = document.getElementById('codesFileStatus');
+        const processBtn = document.getElementById('processBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const tbody = document.getElementById('tableBody');
+        const statsPanel = document.getElementById('statsPanel');
+        const totalRowsSpan = document.getElementById('totalRows');
+        const decodedCountSpan = document.getElementById('decodedCount');
+        const errorCountSpan = document.getElementById('errorCount');
+        const matchedCountSpan = document.getElementById('matchedCount');
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        function decodeMarkingCode(base64String) {
+            if (!base64String || base64String.trim() === '') {
+                return { success: false, decodedWithGs: '', decodedDisplay: '', error: 'Пустая строка' };
+            }
+            const clean = base64String.trim();
+            if (clean.startsWith('(')) {
+                const hasGs = clean.includes('\x1D');
+                return {
+                    success: true,
+                    decodedWithGs: clean,
+                    decodedDisplay: hasGs ? clean.replace(/\x1D/g, '[GS]') : clean,
+                    error: null
+                };
+            }
+            try {
+                const binary = atob(clean);
+                const bytes = new Uint8Array(binary.length);
+                for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+                const decoded = new TextDecoder('utf-8').decode(bytes);
+                if (!decoded || decoded.trim() === '') {
+                    return { success: false, decodedWithGs: '', decodedDisplay: '', error: 'Пусто после декодирования' };
+                }
+                const display = decoded.replace(/\x1D/g, '[GS]');
+                return { success: true, decodedWithGs: decoded, decodedDisplay: display, error: null };
+            } catch (e) {
+                return { success: false, decodedWithGs: '', decodedDisplay: '', error: e.message };
+            }
+        }
+
+        function extractGtinFromCode(decodedString) {
+            if (!decodedString) return null;
+            const match = decodedString.match(/01(\d{14})/);
+            if (match) {
+                return match[1];
+            }
+            const digitsMatch = decodedString.match(/^(\d{14})/);
+            if (digitsMatch) {
+                return digitsMatch[1];
+            }
+            return null;
+        }
+
+        function parseTemplate(rows) {
+            const result = [];
+            let headerRowIndex = -1;
+            let dataStartIndex = -1;
+            
+            for (let i = 0; i < Math.min(rows.length, 30); i++) {
+                const row = rows[i];
+                if (row && row[0] && String(row[0]).trim() === 'Reference') {
+                    headerRowIndex = i;
+                    dataStartIndex = i + 1;
+                    break;
+                }
+            }
+
+            if (headerRowIndex === -1) {
+                for (let i = 0; i < Math.min(rows.length, 30); i++) {
+                    const row = rows[i];
+                    if (row) {
+                        for (let j = 0; j < row.length; j++) {
+                            if (String(row[j] || '').trim() === 'Reference') {
+                                headerRowIndex = i;
+                                dataStartIndex = i + 1;
+                                break;
+                            }
+                        }
+                        if (headerRowIndex !== -1) break;
+                    }
+                }
+            }
+
+            if (headerRowIndex === -1) {
+                for (let i = 0; i < Math.min(rows.length, 30); i++) {
+                    const row = rows[i];
+                    if (row && row[0] && String(row[0]).trim() && 
+                        !isNaN(parseInt(String(row[0]).trim())) && 
+                        String(row[0]).trim().length > 3) {
+                        dataStartIndex = i;
+                        break;
+                    }
+                }
+                if (dataStartIndex === -1) {
+                    for (let i = 0; i < rows.length; i++) {
+                        const row = rows[i];
+                        if (row && row[0] && String(row[0]).trim() && 
+                            String(row[0]).trim() !== 'Reference' &&
+                            !String(row[0]).trim().startsWith('STV995') &&
+                            !String(row[0]).trim().startsWith('STV998')) {
+                            dataStartIndex = i;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (dataStartIndex === -1) {
+                dataStartIndex = 0;
+            }
+
+            for (let i = dataStartIndex; i < rows.length; i++) {
+                const row = rows[i];
+                if (!row || !row[0]) continue;
+                
+                const ref = String(row[0] || '').trim();
+                if (!ref || ref === '' || ref === 'Reference' || ref === '1' || ref === '8' || ref === '10') continue;
+                if (ref === '12' || ref === '14' || ref === '6' || ref === '4') continue;
+                if (ref.startsWith('STV995') || ref.startsWith('STV998')) continue;
+                if (ref === 'STV995-CU-13' || ref === 'STV998-CU-16') continue;
+                
+                const gtin = String(row[1] || '').trim();
+                const gtinPack = String(row[2] || '').trim();
+                const gtinBox = String(row[3] || '').trim();
+                const gtinPal = String(row[4] || '').trim();
+                const sizeLabel = String(row[5] || '25*35').trim() || '25*35';
+                
+                let markingType = '';
+                if (row[6]) {
+                    markingType = String(row[6] || '').trim();
+                }
+                if (!markingType) {
+                    for (let j = 0; j < row.length; j++) {
+                        const cell = String(row[j] || '').trim();
+                        if (cell && (cell.includes('маркировка') || cell.includes('Штучная') || cell.includes('Групповая'))) {
+                            markingType = cell;
+                            break;
+                        }
+                    }
+                }
+                
+                let packLabel = '';
+                if (row[9]) {
+                    packLabel = String(row[9] || '').trim();
+                }
+                if (!packLabel) {
+                    for (let j = 0; j < row.length; j++) {
+                        const cell = String(row[j] || '').trim();
+                        if (cell && (cell.includes('упак') || cell.includes('pack') || cell.includes('шт'))) {
+                            if (!cell.includes('GTIN') && !cell.includes('упак') === false) {
+                                packLabel = cell;
+                                break;
+                            }
+                        }
+                    }
+                }
+                
+                let boxLabel = '';
+                if (row[11]) {
+                    boxLabel = String(row[11] || '').trim();
+                }
+                if (!boxLabel) {
+                    for (let j = 0; j < row.length; j++) {
+                        const cell = String(row[j] || '').trim();
+                        if (cell && (cell.includes('кор') || cell.includes('box'))) {
+                            if (!cell.includes('GTIN') && !cell.includes('кор') === false) {
+                                boxLabel = cell;
+                                break;
+                            }
+                        }
+                    }
+                }
+
+                let packType = 'шт';
+                if (gtinPack && gtinPack !== '') {
+                    packType = 'упак';
+                }
+                if (gtinBox && gtinBox !== '' && !gtinPack) {
+                    packType = 'короб';
+                }
+
+                result.push({
+                    reference: ref,
+                    gtin: gtin,
+                    gtinPack: gtinPack,
+                    gtinBox: gtinBox,
+                    gtinPal: gtinPal,
+                    sizeLabel: sizeLabel,
+                    packType: packType,
+                    markingType: markingType,
+                    packLabel: packLabel,
+                    boxLabel: boxLabel
+                });
+            }
+
+            return result;
+        }
+
+        dbFileInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            dbFileStatus.textContent = `📎 ${file.name} (${(file.size/1024).toFixed(1)} KB)`;
+            dbFileStatus.className = 'file-status';
+            const reader = new FileReader();
+            reader.onload = function(ev) {
+                try {
+                    const data = new Uint8Array(ev.target.result);
+                    const wb = XLSX.read(data, { type: 'array' });
+                    const firstSheet = wb.Sheets[wb.SheetNames[0]];
+                    const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
+                    if (!rows || rows.length === 0) {
+                        alert('Файл шаблона пуст');
+                        return;
+                    }
+                    dbData = parseTemplate(rows);
+                    
+                    dbMapByGtin = {};
+                    dbData.forEach(item => {
+                        if (item.gtin) {
+                            dbMapByGtin[item.gtin] = item;
+                        }
+                    });
+                    
+                    dbFileStatus.textContent = `✅ Загружено ${dbData.length} записей, ${Object.keys(dbMapByGtin).length} с GTIN`;
+                    dbFileStatus.className = 'file-status success';
+                    checkReady();
+                } catch (err) {
+                    alert('Ошибка чтения шаблона: ' + err.message);
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        });
+
+        codesFileInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            uploadedCodesFileName = file.name.replace(/\.[^.]+$/, '');
+            codesFileStatus.textContent = `📎 ${file.name} (${(file.size/1024).toFixed(1)} KB)`;
+            codesFileStatus.className = 'file-status';
+            const reader = new FileReader();
+            reader.onload = function(ev) {
+                try {
+                    const data = new Uint8Array(ev.target.result);
+                    const wb = XLSX.read(data, { type: 'array' });
+                    const firstSheet = wb.Sheets[wb.SheetNames[0]];
+                    const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+                    if (!rows || rows.length === 0) {
+                        alert('Файл с кодами пуст');
+                        return;
+                    }
+                    let codeCol = null;
+                    let refCol = null;
+                    const firstRow = rows[0];
+                    for (let key of Object.keys(firstRow)) {
+                        const k = key.toLowerCase().trim();
+                        if (k.includes('код маркировки') || k === 'code' || k === 'код' || k === 'marking') {
+                            codeCol = key;
+                        }
+                        if (k.includes('артикул') || k === 'reference' || k === 'article' || k === 'ref') {
+                            refCol = key;
+                        }
+                    }
+                    if (!codeCol) {
+                        for (let key of Object.keys(firstRow)) {
+                            const val = String(firstRow[key] || '').trim();
+                            if (val && val.length > 20 && (val.includes('=') || val.includes('+'))) {
+                                codeCol = key;
+                                break;
+                            }
+                        }
+                    }
+                    if (!codeCol) {
+                        alert('Не найдена колонка с кодами. Ожидается "Код маркировки" или "code"');
+                        return;
+                    }
+                    codesData = rows.map(row => {
+                        let code = String(row[codeCol] || '').trim();
+                        let ref = refCol ? String(row[refCol] || '').trim() : '';
+                        return { code, reference: ref };
+                    }).filter(item => item.code !== '');
+                    codesFileStatus.textContent = `✅ Загружено ${codesData.length} кодов`;
+                    codesFileStatus.className = 'file-status success';
+                    checkReady();
+                } catch (err) {
+                    alert('Ошибка чтения файла с кодами: ' + err.message);
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        });
+
+        function checkReady() {
+            if (dbData.length > 0 && codesData.length > 0) {
+                processBtn.disabled = false;
+            } else {
+                processBtn.disabled = true;
+            }
+        }
+
+        function processData() {
+            if (dbData.length === 0) {
+                alert('Сначала загрузите шаблон (базу данных)');
+                return;
+            }
+            if (codesData.length === 0) {
+                alert('Сначала загрузите файл с кодами маркировки');
+                return;
+            }
+
+            decodedResults = [];
+            let successCount = 0;
+            let errorCount = 0;
+            let matchedCount = 0;
+
+            codesData.forEach((codeItem, idx) => {
+                const dec = decodeMarkingCode(codeItem.code);
+                const status = dec.success ? 'success' : 'error';
+                if (dec.success) successCount++; else errorCount++;
+
+                let extractedGtin = null;
+                let dbMatch = null;
+                let matchedReference = '';
+
+                if (dec.success) {
+                    extractedGtin = extractGtinFromCode(dec.decodedWithGs);
+                    
+                    if (extractedGtin && dbMapByGtin[extractedGtin]) {
+                        dbMatch = dbMapByGtin[extractedGtin];
+                        matchedCount++;
+                        matchedReference = dbMatch.reference;
+                    } else {
+                        const ref = codeItem.reference || '';
+                        if (ref) {
+                            for (let key of Object.keys(dbMapByGtin)) {
+                                if (dbMapByGtin[key].reference === ref) {
+                                    dbMatch = dbMapByGtin[key];
+                                    matchedCount++;
+                                    matchedReference = ref;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                let result = {
+                    reference: matchedReference || codeItem.reference || '',
+                    decodedWithGs: dec.success ? dec.decodedWithGs : '',
+                    decodedDisplay: dec.success ? dec.decodedDisplay : 'Ошибка',
+                    extractedGtin: extractedGtin || '',
+                    gtin: dbMatch ? dbMatch.gtin : (extractedGtin || ''),
+                    gtinPack: dbMatch ? dbMatch.gtinPack : '',
+                    gtinBox: dbMatch ? dbMatch.gtinBox : '',
+                    gtinPal: dbMatch ? dbMatch.gtinPal : '',
+                    sizeLabel: dbMatch ? dbMatch.sizeLabel : '25*35',
+                    packType: dbMatch ? dbMatch.packType : 'шт',
+                    markingType: dbMatch ? dbMatch.markingType : '',
+                    packLabel: dbMatch ? dbMatch.packLabel : '',
+                    boxLabel: dbMatch ? dbMatch.boxLabel : '',
+                    status: status,
+                    error: dec.error || '',
+                    rawCode: codeItem.code,
+                    matched: dbMatch ? true : false
+                };
+                decodedResults.push(result);
+            });
+
+            totalRowsSpan.textContent = decodedResults.length;
+            decodedCountSpan.textContent = successCount;
+            errorCountSpan.textContent = errorCount;
+            matchedCountSpan.textContent = matchedCount;
+            statsPanel.style.display = 'flex';
+
+            renderTable(decodedResults.slice(0, 100));
+            downloadBtn.disabled = false;
+        }
+
+        function renderTable(items) {
+            if (!items || items.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#94a3b8; padding:20px;">Нет данных</td></tr>`;
+                return;
+            }
+            let html = '';
+            items.forEach((row, i) => {
+                const statusBadge = row.status === 'success'
+                    ? '<span class="badge badge-success">✅ Успешно</span>'
+                    : `<span class="badge badge-error">❌ ${escapeHtml(row.error || 'Ошибка')}</span>`;
+                const matchedBadge = row.matched
+                    ? '<span style="color:#1a7a3a; font-weight:600;">✔</span>'
+                    : '<span style="color:#94a3b8;">✖</span>';
+                html += `<tr>
+                    <td>${i+1}</td>
+                    <td><strong>${escapeHtml(row.reference)}</strong> ${matchedBadge}</td>
+                    <td>${escapeHtml(row.extractedGtin)}</td>
+                    <td class="code-preview">${escapeHtml(row.decodedDisplay)}</td>
+                    <td>${statusBadge}</td>
+                </tr>`;
+            });
+            tbody.innerHTML = html;
+        }
+
+        function generateInvoice() {
+            if (decodedResults.length === 0) {
+                alert('Нет данных. Сначала выполните декодирование.');
+                return;
+            }
+
+            const headers = [
+                'Номер заказа', 'Заказ на маркировку',
+                'Артикул', 'Код маркировки', 'GTIN', 'Как маркировать', 'размер этикетки',
+                'Упаковка', 'GTIN упак', 'Короб', 'GTIN кор', 'Паллета', 'GTIN пал'
+            ];
+
+            const rows = [];
+            decodedResults.forEach((item) => {
+                const row = [
+                    '',
+                    '',
+                    item.reference,
+                    item.decodedWithGs || '',
+                    item.gtin || item.extractedGtin || '',
+                    item.markingType || '',
+                    item.sizeLabel,
+                    item.packLabel || '',
+                    item.gtinPack || '',
+                    item.boxLabel || '',
+                    item.gtinBox || '',
+                    '',
+                    item.gtinPal || ''
+                ];
+                rows.push(row);
+            });
+
+            const wb = XLSX.utils.book_new();
+            const wsData = [headers, ...rows];
+            const ws = XLSX.utils.aoa_to_sheet(wsData);
+            ws['!cols'] = [
+                { wch: 18 }, { wch: 35 },
+                { wch: 20 }, { wch: 70 }, { wch: 18 }, { wch: 18 },
+                { wch: 16 }, { wch: 18 }, { wch: 18 }, { wch: 18 },
+                { wch: 18 }, { wch: 14 }, { wch: 18 }
+            ];
+            XLSX.utils.book_append_sheet(wb, ws, 'Входящее сообщение');
+            const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+            const blob = new Blob([wbout], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            
+            const now = new Date();
+            const dateStr = now.getFullYear() +
+                String(now.getMonth() + 1).padStart(2, '0') +
+                String(now.getDate()).padStart(2, '0') +
+                '_' +
+                String(now.getHours()).padStart(2, '0') +
+                String(now.getMinutes()).padStart(2, '0') +
+                String(now.getSeconds()).padStart(2, '0');
+            const baseName = uploadedCodesFileName || 'заказ_на_эмиссию';
+            const fileName = `${baseName}_${dateStr}.xlsx`;
+            
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function clearAll() {
+            dbData = [];
+            dbMapByGtin = {};
+            codesData = [];
+            decodedResults = [];
+            uploadedCodesFileName = '';
+            dbFileStatus.textContent = 'Файл не выбран';
+            dbFileStatus.className = 'file-status';
+            codesFileStatus.textContent = 'Файл не выбран';
+            codesFileStatus.className = 'file-status';
+            dbFileInput.value = '';
+            codesFileInput.value = '';
+            tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#94a3b8; padding:30px;">Загрузите шаблон и файл с кодами</td></tr>`;
+            statsPanel.style.display = 'none';
+            processBtn.disabled = true;
+            downloadBtn.disabled = true;
+        }
+
+        processBtn.addEventListener('click', processData);
+        downloadBtn.addEventListener('click', generateInvoice);
+        clearBtn.addEventListener('click', clearAll);
+
+        document.querySelector('.header h1').addEventListener('dblclick', function() {
+            const newNum = prompt('Введите номер заказа:', currentInvoiceNumber);
+            if (newNum && newNum.trim() !== '') {
+                currentInvoiceNumber = newNum.trim();
+                alert('Номер заказа обновлён: ' + currentInvoiceNumber);
+            }
+        });
+
+        console.log('Приложение готово. Загрузите шаблон и файл с кодами.');
+    })();
+</script>
+</body>
+</html>
